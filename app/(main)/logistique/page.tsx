@@ -5,6 +5,7 @@ import {
   ClipboardList,
   FileText,
   FolderArchive,
+  PackageCheck,
   Ruler,
   type LucideIcon,
 } from "lucide-react";
@@ -44,11 +45,18 @@ const IMPRIMABLES: {
     tint: "var(--brand-blue)",
   },
   {
-    href: "/documents/bon-commande",
-    libelle: "Bon de commande",
-    description: "Bon de commande fournisseur à compléter.",
+    href: "/documents/bon-commande?type=commander",
+    libelle: "Bon à commander",
+    description: "Articles à commander, pour le bureau.",
     icon: ClipboardList,
     tint: "var(--brand-purple)",
+  },
+  {
+    href: "/documents/bon-commande?type=reception",
+    libelle: "Bon de réception",
+    description: "Articles attendus, à cocher à la réception atelier.",
+    icon: PackageCheck,
+    tint: "var(--brand-orange)",
   },
   {
     href: "/documents/rapport-graphiques",

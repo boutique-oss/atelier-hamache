@@ -486,10 +486,34 @@ export async function toggleCommandeFlag(
   champ: "estCommande" | "estRecu",
   valeur: boolean
 ) {
-  await db
-    .update(commandes)
-    .set({ [champ]: valeur })
-    .where(eq(commandes.id, id));
+  // Coche « Commandé » : date de commande = aujourd'hui si elle est vide.
+  // Coche « Reçu » : vaut aussi « commandé », et qté livrée = qté commandée
+  // si rien n'est saisi (modifiable ensuite dans la fiche de la commande).
+  const aujourdhui = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+  if (champ === "estCommande" && valeur) {
+    await db
+      .update(commandes)
+      .set({
+        estCommande: true,
+        dateCde: sql`COALESCE(NULLIF(${commandes.dateCde}, ''), ${aujourdhui})`,
+      })
+      .where(eq(commandes.id, id));
+  } else if (champ === "estRecu" && valeur) {
+    await db
+      .update(commandes)
+      .set({
+        estRecu: true,
+        estCommande: true,
+        dateCde: sql`COALESCE(NULLIF(${commandes.dateCde}, ''), ${aujourdhui})`,
+        qteLivree: sql`COALESCE(${commandes.qteLivree}, ${commandes.qte})`,
+      })
+      .where(eq(commandes.id, id));
+  } else {
+    await db
+      .update(commandes)
+      .set({ [champ]: valeur })
+      .where(eq(commandes.id, id));
+  }
   revalidatePath(`/dossiers/${dossierId}`);
   // La liste des dossiers affiche un compteur de commandes par dossier.
   revalidatePath("/dossiers");

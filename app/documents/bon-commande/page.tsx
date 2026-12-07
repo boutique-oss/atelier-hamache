@@ -4,6 +4,8 @@ import { db } from "@/db";
 import { commandes } from "@/db/schema";
 import { PrintButton } from "@/components/print-button";
 
+import { BonSepare } from "./bon-separe";
+
 export const dynamic = "force-dynamic";
 
 // ── Charte Redo (orange / marine) ─────────────────────────────────────────
@@ -34,7 +36,16 @@ const td: React.CSSProperties = {
 // qu'ils soient « à commander » (est_commande non coché) ou « à recevoir »
 // (déjà commandés), groupés par fournisseur. À imprimer et remettre à la
 // manutention (colonne « Reçu » à cocher à la réception).
-export default async function BonCommandePage() {
+export default async function BonCommandePage({
+  searchParams,
+}: {
+  searchParams?: { type?: string | string[] };
+}) {
+  // ?type=commander (bureau) / ?type=reception (atelier) : bons séparés.
+  // Sans paramètre : document combiné ci-dessous, inchangé.
+  const type = Array.isArray(searchParams?.type) ? searchParams?.type[0] : searchParams?.type;
+  if (type === "commander" || type === "reception") return <BonSepare type={type} />;
+
   const rows = await db
     .select()
     .from(commandes)
