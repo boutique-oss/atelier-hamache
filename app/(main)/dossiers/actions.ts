@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 
 import { db } from "@/db";
 import { dossiers } from "@/db/schema";
+import { ajouterFlag, normaliserFlags } from "@/lib/dossiers";
 import { withPieceFlag } from "@/lib/piece-classifier";
 import {
   calendarConfigured,
@@ -31,13 +32,17 @@ function readForm(fd: FormData) {
   // dédoublonnées -> JSON '["a","b"]' (format carte).
   const flagsArr = [
     ...fd.getAll("flagsList").map(String),
+    // Familles à étapes (boutons radio « flagsStep:<famille> »).
+    ...[...fd.keys()]
+      .filter((k) => k.startsWith("flagsStep:"))
+      .map((k) => String(fd.get(k) ?? "")),
     ...((fd.get("flagsExtra") as string | null) || "")
       .split(",")
       .map((s) => s.trim()),
   ]
     .map((s) => s.trim())
     .filter(Boolean);
-  const flags = JSON.stringify([...new Set(flagsArr)]);
+  const flags = JSON.stringify(normaliserFlags([...new Set(flagsArr)]));
   return {
     nomDossier: str("nomDossier") || "Sans nom",
     clientNom: str("clientNom") ?? "",
@@ -267,9 +272,9 @@ export async function setStatutDossier(id: number, statut: string) {
 }
 
 // Édition rapide en ligne (liste des dossiers) : flags seuls.
-// flags est stocké en texte JSON (ex: '["Standby","Urgent"]').
+// flags est stocké en texte JSON (ex: '["Urgent","Atelier"]').
 export async function setFlagsDossier(id: number, flags: string[]) {
-  const clean = [...new Set(flags.map((s) => s.trim()).filter(Boolean))];
+  const clean = normaliserFlags([...new Set(flags.map((s) => s.trim()).filter(Boolean))]);
   await db
     .update(dossiers)
     .set({ flags: JSON.stringify(clean), updatedAt: new Date().toISOString() })
@@ -347,13 +352,15 @@ export async function bulkUpdateFlags(
     } catch {
       cur = [];
     }
-    const set = new Set(cur.map((s) => s.trim()).filter(Boolean));
-    for (const f of add) set.add(f.trim());
-    for (const f of remove) set.delete(f.trim());
+    // Ajout : une seule étape par famille (Tissu, Avancement).
+    let next = [...new Set(cur.map((s) => s.trim()).filter(Boolean))];
+    for (const f of add.map((s) => s.trim()).filter(Boolean)) next = ajouterFlag(next, f);
+    const rm = new Set(remove.map((s) => s.trim()));
+    next = next.filter((f) => !rm.has(f));
     await db
       .update(dossiers)
       .set({
-        flags: JSON.stringify([...set].filter(Boolean)),
+        flags: JSON.stringify(next),
         updatedAt: new Date().toISOString(),
       })
       .where(eq(dossiers.id, r.id));

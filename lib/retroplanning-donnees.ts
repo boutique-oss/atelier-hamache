@@ -8,6 +8,7 @@ import { estFermeture } from "@/lib/conges-const";
 import { chargerConges } from "@/lib/pointage";
 import { listerOperateursExclus } from "@/lib/retroplanning-db";
 import { estIso, type Absence, type DossierRetro, type OperateurRetro } from "@/lib/retroplanning";
+import { parseFlags } from "@/lib/dossiers";
 
 // Statuts sortis du rétroplanning (terminés ou abandonnés).
 export const EXCLUS_RETRO = ["Clos", "Perdu"];
@@ -35,6 +36,7 @@ export async function chargerDonneesRetro(): Promise<{
         client: dossiers.clientNom,
         type: dossiers.typeIntervention,
         statut: dossiers.statut,
+        flags: dossiers.flags,
         operateurId: dossiers.operateurId,
         dateLivraison: dossiers.dateLivraison,
         debutChantier: dossiers.dateDebutChantier,
@@ -95,6 +97,7 @@ export async function chargerDonneesRetro(): Promise<{
     client: d.client ?? "",
     type: d.type ?? "Autre",
     statut: d.statut,
+    flags: parseFlags(d.flags),
     // Opérateur retiré du rétroplanning : confection proposée sans opérateur.
     operateurId: d.operateurId == null || exclus.has(Number(d.operateurId)) ? null : Number(d.operateurId),
     // Échéance = la première date où le travail doit être prêt.

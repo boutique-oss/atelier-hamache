@@ -26,7 +26,7 @@ export const revalidate = 0;
 // Mêmes listes que components/dossier-form.tsx.
 const STATUTS = [
   "Nouveau", "Opportunité", "Devis", "Relance", "Négociation",
-  "Devis signé / Validé", "En atelier", "Prêt à poser", "Clos", "Perdu", "SAV",
+  "Devis signé / Validé", "Prêt à poser", "Clos", "Perdu", "SAV",
 ];
 const TYPES = ["Autre", "Tapisserie", "Rideaux", "Atelier"];
 

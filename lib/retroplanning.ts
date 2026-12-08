@@ -21,14 +21,22 @@ import { feriesFR } from "@/lib/feries";
 
 export const DELAI_MATIERE = 10; // jours ouvrés entre commande et début atelier
 
-// Avancement implicite d'un statut de dossier (lib/dossiers.ts) :
-// 1 = devis signé (cote + devis faits), 2 = en atelier (+ matière commandée et
-// reçue), 3 = prêt à poser (+ confection faite).
+// Avancement implicite d'un dossier (statut + étiquettes, lib/dossiers.ts) :
+// 1 = devis signé (cote + devis faits), 2 = étiquette « Atelier » (+ matière
+// commandée et reçue), 3 = prêt à poser / pose à prévoir / à livrer
+// (+ confection faite).
 const RANG_STATUT: Record<string, number> = {
   "Devis signé / Validé": 1,
-  "En atelier": 2,
   "Prêt à poser": 3,
 };
+const RANG_FLAG: Record<string, number> = {
+  Atelier: 2,
+  "Pose à prévoir": 3,
+  "À livrer": 3,
+};
+function rangDossier(d: { statut: string; flags?: string[] }): number {
+  return Math.max(RANG_STATUT[d.statut] ?? 0, ...(d.flags ?? []).map((f) => RANG_FLAG[f] ?? 0));
+}
 
 export const CODES_ETAPE = ["PC", "DV", "CM", "RM", "AT", "PO", "AU"] as const;
 export type CodeEtape = (typeof CODES_ETAPE)[number];
@@ -79,6 +87,7 @@ export type DossierRetro = {
   client: string;
   type: string; // type d'intervention
   statut: string;
+  flags?: string[]; // étiquettes (avancement : Atelier, Pose à prévoir…)
   operateurId: number | null;
   echeance: string | null;
   finChantier: string | null;
@@ -265,7 +274,7 @@ export function proposerEtapes(
 
     // Le statut du dossier dit quelles étapes sont forcément franchies
     // (évite de signaler en retard une prise de cote d'un dossier en atelier).
-    const rang = RANG_STATUT[d.statut] ?? 0;
+    const rang = rangDossier(d);
 
     // Confection : au plus tard, à rebours depuis la veille de la pose.
     const atFait = d.etapeAtelier || d.etapeRealise || rang >= 3;

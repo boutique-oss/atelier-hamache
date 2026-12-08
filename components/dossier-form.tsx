@@ -7,6 +7,7 @@ import { useFormStatus } from "react-dom";
 import { ajouterSousType } from "@/app/(main)/dossiers/actions";
 import { Button } from "@/components/ui/button";
 import {
+  FLAG_GROUPES,
   FLAGS_PREDEF,
   normalizeStatut,
   parseFlags,
@@ -392,19 +393,44 @@ export function DossierForm({
       {/* 5 — Étiquettes */}
       <fieldset className="rounded-lg border p-4">
         <legend className="px-1 text-sm font-semibold">Étiquettes</legend>
-        <div className="flex flex-wrap gap-x-4 gap-y-2">
-          {FLAGS_PREDEF.map((f) => (
-            <label key={f} className="flex items-center gap-1.5 text-sm">
-              <input
-                type="checkbox"
-                name="flagsList"
-                value={f}
-                defaultChecked={currentFlags.includes(f)}
-                className="h-4 w-4 rounded border-input"
-              />
-              {f}
-            </label>
-          ))}
+        <div className="space-y-3">
+          {FLAG_GROUPES.map((g) => {
+            const posee = g.flags.find((f) => currentFlags.includes(f)) ?? "";
+            return (
+              <div key={g.titre}>
+                <p className="mb-1 text-xs text-muted-foreground">
+                  {g.titre}
+                  {g.etapes ? " · une étape à la fois, dans l'ordre" : ""}
+                </p>
+                <div className="flex flex-wrap gap-x-4 gap-y-2">
+                  {g.etapes && (
+                    <label className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                      <input
+                        type="radio"
+                        name={`flagsStep:${g.titre}`}
+                        value=""
+                        defaultChecked={posee === ""}
+                        className="h-4 w-4 border-input"
+                      />
+                      Aucune
+                    </label>
+                  )}
+                  {g.flags.map((f, i) => (
+                    <label key={f} className="flex items-center gap-1.5 text-sm">
+                      <input
+                        type={g.etapes ? "radio" : "checkbox"}
+                        name={g.etapes ? `flagsStep:${g.titre}` : "flagsList"}
+                        value={f}
+                        defaultChecked={g.etapes ? posee === f : currentFlags.includes(f)}
+                        className="h-4 w-4 rounded border-input"
+                      />
+                      {g.etapes ? `${i + 1} · ${f}` : f}
+                    </label>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
         </div>
         <input
           name="flagsExtra"

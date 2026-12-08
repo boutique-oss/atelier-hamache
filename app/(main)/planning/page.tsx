@@ -18,7 +18,7 @@ import { chargerDonneesRetro } from "@/lib/retroplanning-donnees";
 export const dynamic = "force-dynamic";
 
 // Statuts « engagés » : un dossier sans échéance y est signalé « à dater ».
-const ENGAGES = new Set(["Devis signé / Validé", "En atelier", "Prêt à poser", "SAV"]);
+const ENGAGES = new Set(["Devis signé / Validé", "Prêt à poser", "SAV"]);
 
 const aujourdhuiParis = () =>
   new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
@@ -51,8 +51,8 @@ export default async function PlanningPage({
   const aDater = dossiersRetro.filter((d) => !planifies.has(d.id) && ENGAGES.has(d.statut));
   const dossiersAffiches = dossiersRetro.filter((d) => planifies.has(d.id));
 
-  // Liste « Dossier » du modèle Excel : dossiers en atelier ou devis signé.
-  const statutsModele = [...statutsEnBase("En atelier"), ...statutsEnBase("Devis signé / Validé")];
+  // Liste « Dossier » du modèle Excel : dossiers devis signé (dont à l'atelier).
+  const statutsModele = statutsEnBase("Devis signé / Validé");
   const dossiersModele = dossiersRetro
     .filter((d) => statutsModele.includes(d.statut))
     .map((d) => d.nom)

@@ -150,7 +150,7 @@ async function resume(jour: string) {
           ON h.dossier_id = d.id
         LEFT JOIN LATERAL (SELECT total_ht FROM predevis WHERE dossier_id = d.id
           ORDER BY updated_at DESC NULLS LAST, id DESC LIMIT 1) p ON true
-        WHERE d.statut IN ('Devis signé', 'Validé', 'En atelier')`,
+        WHERE d.statut IN ('Devis signé / Validé', 'Devis signé', 'Validé')`,
     // Navette paie du mois : même calcul que la page Pointage. Facultatif —
     // une erreur ici (migration non lancée…) ne doit pas casser le widget.
     chargerMois(jour.slice(0, 7)).catch((e) => {
@@ -230,7 +230,7 @@ async function resume(jour: string) {
         FROM dossiers d
         LEFT JOIN (SELECT dossier_id, SUM(heures_passees) AS passe FROM heures GROUP BY dossier_id) h
           ON h.dossier_id = d.id
-        WHERE d.statut IN ('Devis signé', 'Validé', 'En atelier')
+        WHERE d.statut IN ('Devis signé / Validé', 'Devis signé', 'Validé')
         ORDER BY reste DESC LIMIT 6`.catch(() => []),
   ]);
 

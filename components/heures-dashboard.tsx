@@ -95,7 +95,7 @@ export function ChargeGauge({
         </div>
       </div>
       <p className="text-center text-xs text-muted-foreground">
-        {nAtelier} dossier{nAtelier > 1 ? "s" : ""} « En atelier » · capacité
+        {nAtelier} dossier{nAtelier > 1 ? "s" : ""} à l’atelier · capacité
         mensuelle {capacite} h{surcharge ? " · ⚠ surcharge" : ""}
       </p>
     </div>

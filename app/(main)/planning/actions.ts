@@ -229,11 +229,11 @@ export async function basculerOperateurRetro(
 }
 
 // Listes déroulantes du modèle Excel, relues au moment du téléchargement :
-// dossiers En atelier / Devis signé (selon leur statut actuel) et opérateurs
+// dossiers Devis signé / Validé (dont ceux à l'atelier) et opérateurs
 // présents dans le rétroplanning.
 export async function listesModeleRetro(): Promise<{ dossier: string[]; operateur: string[] }> {
   const { ops, dossiersRetro } = await chargerDonneesRetro();
-  const statuts = [...statutsEnBase("En atelier"), ...statutsEnBase("Devis signé / Validé")];
+  const statuts = statutsEnBase("Devis signé / Validé");
   return {
     dossier: dossiersRetro
       .filter((d) => statuts.includes(d.statut))

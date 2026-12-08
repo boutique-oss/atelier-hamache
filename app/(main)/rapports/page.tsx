@@ -408,15 +408,18 @@ export default async function RapportsPage({
 
   const grandTotal = lignes.reduce((s, l) => s + Number(l.total), 0);
 
-  // Charge de l'atelier : heures à réaliser des dossiers au statut « En atelier »
-  // UNIQUEMENT, confrontées à la capacité mensuelle de l'atelier.
+  // Charge de l'atelier : heures à réaliser des dossiers portant l'étiquette
+  // « Atelier » (ex-statut « En atelier ») et non clos, confrontées à la
+  // capacité mensuelle de l'atelier.
   const [atelierAgg] = await db
     .select({
       charge: sql<number>`coalesce(sum(${dossiers.heuresARealiser}), 0)`,
       n: sql<number>`count(*)`,
     })
     .from(dossiers)
-    .where(eq(dossiers.statut, "En atelier"));
+    .where(
+      sql`${dossiers.flags} like '%"Atelier"%' and ${dossiers.statut} not in ('Clos', 'Perdu')`
+    );
   const chargeAtelier = Number(atelierAgg?.charge ?? 0);
   const nAtelier = Number(atelierAgg?.n ?? 0);
   // Capacité mensuelle de l'atelier (h) = total des opérateurs (heures/sem × 4).
