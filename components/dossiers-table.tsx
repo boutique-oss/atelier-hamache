@@ -56,7 +56,7 @@ const QUICK_FILTERS: { key: string; label: string; test: (d: DossierRow) => bool
   { key: "relancer", label: "À relancer", test: (d) => d.flags.includes("À relancer") || d.statut === "Relance" },
   { key: "sansHeures", label: "Sans heures", test: (d) => (d.heuresARealiser ?? 0) === 0 },
   { key: "attente", label: "En attente", test: (d) => d.flags.includes("Tissu à commander") || d.flags.includes("Tissu en attente") || d.flags.includes("Attente client") },
-  { key: "atelier", label: "Atelier", test: (d) => d.flags.includes(FLAG_ATELIER) || d.flags.includes(FLAG_A_LANCER_ATELIER) },
+  { key: "atelier", label: "Atelier", test: (d) => d.statut === STATUT_DEVIS_VALIDE && (d.flags.includes(FLAG_ATELIER) || d.flags.includes(FLAG_A_LANCER_ATELIER)) },
   // Regroupe le PDF de devis signé rattaché ET le statut « Devis signé / Validé ».
   { key: "devisSigne", label: "Devis signé / Validé", test: (d) => d.devisCount > 0 || d.statut === STATUT_DEVIS_VALIDE },
 ];
