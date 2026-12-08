@@ -16,9 +16,9 @@ import type { DossierCompletion } from "@/lib/dossier-completion";
 import {
   FLAG_A_LANCER_ATELIER,
   FLAG_ATELIER,
-  FLAGS_PREDEF,
   STATUT_DEVIS_VALIDE,
 } from "@/lib/dossiers";
+import { useEtiquettes } from "@/components/etiquettes-context";
 
 export type DossierRow = {
   id: number;
@@ -75,6 +75,7 @@ export function DossiersTable({
   const ficheHref = (id: number) =>
     `/dossiers?${listeQs ? `${listeQs}&` : ""}d=${id}`;
   const [selected, setSelected] = useState<Set<number>>(new Set());
+  const FLAGS_PREDEF = useEtiquettes().groupes.flatMap((g) => g.flags);
   const [flagsMenu, setFlagsMenu] = useState(false);
   const [flagChoice, setFlagChoice] = useState<Set<string>>(new Set());
   const [pending, start] = useTransition();

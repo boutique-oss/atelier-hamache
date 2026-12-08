@@ -6,7 +6,8 @@ import { redirect } from "next/navigation";
 
 import { db } from "@/db";
 import { dossiers } from "@/db/schema";
-import { ajouterFlag, normaliserFlags } from "@/lib/dossiers";
+import { ajouterFlag, normaliserFlags, type FlagGroupe } from "@/lib/dossiers";
+import { listerGroupesEtiquettes } from "@/lib/etiquettes-db";
 import { withPieceFlag } from "@/lib/piece-classifier";
 import {
   calendarConfigured,
@@ -21,7 +22,7 @@ import { parseNum } from "@/lib/utils";
 import { sundayOfWeek } from "@/lib/weeks";
 
 // Lit les champs du formulaire (FormData) vers un objet dossier.
-function readForm(fd: FormData) {
+function readForm(fd: FormData, groupes: FlagGroupe[]) {
   const str = (k: string) => {
     const v = (fd.get(k) as string | null)?.trim();
     return v ? v : null;
@@ -42,7 +43,7 @@ function readForm(fd: FormData) {
   ]
     .map((s) => s.trim())
     .filter(Boolean);
-  const flags = JSON.stringify(normaliserFlags([...new Set(flagsArr)]));
+  const flags = JSON.stringify(normaliserFlags([...new Set(flagsArr)], groupes));
   return {
     nomDossier: str("nomDossier") || "Sans nom",
     clientNom: str("clientNom") ?? "",
@@ -274,7 +275,10 @@ export async function setStatutDossier(id: number, statut: string) {
 // Édition rapide en ligne (liste des dossiers) : flags seuls.
 // flags est stocké en texte JSON (ex: '["Urgent","Atelier"]').
 export async function setFlagsDossier(id: number, flags: string[]) {
-  const clean = normaliserFlags([...new Set(flags.map((s) => s.trim()).filter(Boolean))]);
+  const clean = normaliserFlags(
+    [...new Set(flags.map((s) => s.trim()).filter(Boolean))],
+    await listerGroupesEtiquettes()
+  );
   await db
     .update(dossiers)
     .set({ flags: JSON.stringify(clean), updatedAt: new Date().toISOString() })
@@ -340,6 +344,7 @@ export async function bulkUpdateFlags(
   remove: string[]
 ) {
   if (ids.length === 0) return;
+  const groupes = await listerGroupesEtiquettes();
   const rows = await db
     .select({ id: dossiers.id, flags: dossiers.flags })
     .from(dossiers)
@@ -354,7 +359,7 @@ export async function bulkUpdateFlags(
     }
     // Ajout : une seule étape par famille (Tissu, Avancement).
     let next = [...new Set(cur.map((s) => s.trim()).filter(Boolean))];
-    for (const f of add.map((s) => s.trim()).filter(Boolean)) next = ajouterFlag(next, f);
+    for (const f of add.map((s) => s.trim()).filter(Boolean)) next = ajouterFlag(next, f, groupes);
     const rm = new Set(remove.map((s) => s.trim()));
     next = next.filter((f) => !rm.has(f));
     await db
@@ -420,7 +425,7 @@ export async function ajouterSousType(libelle: string): Promise<string> {
 
 // Crée un dossier puis redirige vers son détail.
 export async function createDossier(fd: FormData) {
-  const data = readForm(fd);
+  const data = readForm(fd, await listerGroupesEtiquettes());
   const [row] = await db
     .insert(dossiers)
     .values(data)
@@ -529,7 +534,7 @@ export async function importDossiers(lignes: LigneDossierImport[]) {
 
 // Met à jour un dossier existant (id lié via .bind côté page).
 export async function updateDossier(id: number, fd: FormData) {
-  const data = readForm(fd);
+  const data = readForm(fd, await listerGroupesEtiquettes());
   await db
     .update(dossiers)
     .set({ ...data, updatedAt: new Date().toISOString() })

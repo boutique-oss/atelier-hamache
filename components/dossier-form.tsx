@@ -6,9 +6,8 @@ import { useFormStatus } from "react-dom";
 
 import { ajouterSousType } from "@/app/(main)/dossiers/actions";
 import { Button } from "@/components/ui/button";
+import { useEtiquettes } from "@/components/etiquettes-context";
 import {
-  FLAG_GROUPES,
-  FLAGS_PREDEF,
   normalizeStatut,
   parseFlags,
   STATUTS_DOSSIER as STATUTS,
@@ -197,6 +196,8 @@ export function DossierForm({
   const edit = !!dossier?.id;
   const d = dossier ?? {};
   // Étiquettes actuelles : pré-cochage + report des "autres" dans le champ libre.
+  const { groupes: FLAG_GROUPES } = useEtiquettes();
+  const FLAGS_PREDEF = FLAG_GROUPES.flatMap((g) => g.flags);
   const currentFlags = parseFlags(d.flags);
   const extraFlags = currentFlags.filter((f) => !FLAGS_PREDEF.includes(f));
   return (

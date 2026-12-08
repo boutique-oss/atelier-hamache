@@ -48,23 +48,42 @@ export const FLAG_GROUPES: FlagGroupe[] = [
 export const FLAGS_PREDEF = FLAG_GROUPES.flatMap((g) => g.flags);
 
 // Famille à étapes d'une étiquette (null si l'étiquette est libre).
-export function groupeEtapes(flag: string): FlagGroupe | null {
-  return FLAG_GROUPES.find((g) => g.etapes && g.flags.includes(flag)) ?? null;
+// `groupes` = liste en base (Gérer les étiquettes) ; par défaut la liste d'origine.
+export function groupeEtapes(
+  flag: string,
+  groupes: FlagGroupe[] = FLAG_GROUPES
+): FlagGroupe | null {
+  return groupes.find((g) => g.etapes && g.flags.includes(flag)) ?? null;
 }
 
 // Ajoute une étiquette en retirant les autres étapes de sa famille.
-export function ajouterFlag(flags: string[], flag: string): string[] {
-  const g = groupeEtapes(flag);
+export function ajouterFlag(
+  flags: string[],
+  flag: string,
+  groupes: FlagGroupe[] = FLAG_GROUPES
+): string[] {
+  const g = groupeEtapes(flag, groupes);
   const reste = g ? flags.filter((f) => !g.flags.includes(f)) : flags.filter((f) => f !== flag);
   return [...reste, flag];
 }
 
 // Garde au plus une étape par famille (la dernière posée l'emporte).
-export function normaliserFlags(flags: string[]): string[] {
+export function normaliserFlags(flags: string[], groupes: FlagGroupe[] = FLAG_GROUPES): string[] {
   let out: string[] = [];
-  for (const f of flags.map((s) => s.trim()).filter(Boolean)) out = ajouterFlag(out, f);
+  for (const f of flags.map((s) => s.trim()).filter(Boolean)) out = ajouterFlag(out, f, groupes);
   return out;
 }
+
+// Étiquettes protégées (non supprimables) : lues par la charge atelier,
+// le rétroplanning et le filtre « Atelier ».
+export const FLAGS_PROTEGES = [FLAG_ATELIER];
+
+// Teinte par défaut d'une étiquette ajoutée, selon sa famille.
+export const FAMILLE_TINT: Record<string, string> = {
+  "Priorité · paiement": "bg-amber-100 text-amber-800",
+  Tissu: "bg-orange-100 text-orange-800",
+  Avancement: "bg-sky-100 text-sky-800",
+};
 
 // Teinte des chips d'étiquette selon leur sens (défaut : gris neutre lisible).
 export const FLAG_TINT: Record<string, string> = {
@@ -83,8 +102,10 @@ export const FLAG_TINT: Record<string, string> = {
   "Pas intéressant": "bg-slate-100 text-slate-600",
   Rideaux: "bg-blue-100 text-blue-800",
 };
-export const flagChipCls = (f: string) =>
-  FLAG_TINT[f] || "bg-secondary text-secondary-foreground";
+export const flagChipCls = (f: string, groupes?: FlagGroupe[]) =>
+  FLAG_TINT[f] ||
+  FAMILLE_TINT[groupes?.find((g) => g.flags.includes(f))?.titre ?? ""] ||
+  "bg-secondary text-secondary-foreground";
 
 // Statut fusionné : les anciens « Devis signé » et « Validé » sont regroupés
 // dans une seule colonne du tableau, sans migration en base (normalisé à
