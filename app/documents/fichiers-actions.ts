@@ -146,3 +146,96 @@ export async function supprimerDocument(id: number): Promise<{ ok: boolean; erro
   rafraichir(row.dossier_id == null ? null : Number(row.dossier_id));
   return { ok: true };
 }
+
+// --- Déplacement d'un fichier ----------------------------------------------
+// Toute l'équipe peut déplacer un fichier du module Documents : autre
+// catégorie, autre sous-dossier, ou autre dossier client. Le fichier ne bouge
+// pas sur le Blob (il est toujours lu par son id) : seule la ligne change.
+// Les fichiers venus d'ailleurs (devis signés, PDF fournisseurs, prises de
+// cotes) ne sont pas dans la table `documents` et ne peuvent donc pas bouger.
+
+export type DossierCible = { id: number; nom: string; client: string };
+export type SousDossierCible = {
+  id: number;
+  parentId: number | null;
+  categorie: CategorieDocument;
+  nom: string;
+};
+
+// Dossiers clients proposés comme destination (les plus récents d'abord).
+export async function dossiersCibles(): Promise<DossierCible[]> {
+  if (!(await utilisateurCourant())) return [];
+  const rows = await sql`SELECT id, nom_dossier, client_nom FROM dossiers
+    ORDER BY id DESC LIMIT 500`;
+  return rows.map((r) => ({
+    id: Number(r.id),
+    nom: String(r.nom_dossier ?? ""),
+    client: String(r.client_nom ?? ""),
+  }));
+}
+
+// Sous-dossiers libres d'un dossier client (pour choisir la destination).
+export async function sousDossiersCibles(dossierId: number): Promise<SousDossierCible[]> {
+  if (!(await utilisateurCourant())) return [];
+  if (!Number.isInteger(Number(dossierId))) return [];
+  await ensureDocuments();
+  const rows = await sql`SELECT id, parent_id, categorie, nom FROM doc_dossiers
+    WHERE dossier_id = ${Number(dossierId)} ORDER BY lower(nom)`;
+  return rows.map((r) => ({
+    id: Number(r.id),
+    parentId: r.parent_id == null ? null : Number(r.parent_id),
+    categorie: String(r.categorie) as CategorieDocument,
+    nom: String(r.nom ?? ""),
+  }));
+}
+
+export async function deplacerDocument(input: {
+  id: number;
+  dossierId: number;
+  categorie: string;
+  docDossierId: number | null;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  const u = await utilisateurCourant();
+  if (!u) return { ok: false, error: "Session expirée : reconnectez-vous." };
+  const id = Number(input.id);
+  const dossierId = Number(input.dossierId);
+  const docDossierId = input.docDossierId == null ? null : Number(input.docDossierId);
+  const categorie = String(input.categorie) as CategorieDocument;
+  if (
+    !Number.isInteger(id) ||
+    !Number.isInteger(dossierId) ||
+    (docDossierId != null && !Number.isInteger(docDossierId)) ||
+    !CATEGORIES_DOCUMENT.some((c) => c.cle === categorie)
+  ) {
+    return { ok: false, error: "Destination invalide." };
+  }
+  await ensureDocuments();
+
+  const [doc] = await sql`SELECT dossier_id FROM documents WHERE id = ${id}`;
+  if (!doc) return { ok: false, error: "Fichier introuvable : il a peut-être été supprimé." };
+  const [dossier] = await sql`SELECT 1 FROM dossiers WHERE id = ${dossierId}`;
+  if (!dossier) return { ok: false, error: "Dossier client introuvable." };
+  if (docDossierId != null) {
+    const [sd] = await sql`SELECT 1 FROM doc_dossiers WHERE id = ${docDossierId}
+      AND dossier_id = ${dossierId} AND categorie = ${categorie}`;
+    if (!sd) return { ok: false, error: "Sous-dossier introuvable." };
+  }
+
+  // Une pièce jointe de commande garde son lien seulement si la commande
+  // appartient au dossier d'arrivée ; sinon le fichier suivrait encore
+  // l'ancien client par sa commande.
+  await sql`UPDATE documents SET
+      dossier_id = ${dossierId},
+      categorie = ${categorie},
+      doc_dossier_id = ${docDossierId},
+      commande_id = CASE
+        WHEN commande_id IN (SELECT id FROM commandes WHERE dossier_id = ${dossierId})
+          THEN commande_id
+        ELSE NULL END
+    WHERE id = ${id}`;
+
+  const ancien = doc.dossier_id == null ? null : Number(doc.dossier_id);
+  rafraichir(dossierId);
+  if (ancien != null && ancien !== dossierId) revalidateDossierViews(ancien);
+  return { ok: true };
+}

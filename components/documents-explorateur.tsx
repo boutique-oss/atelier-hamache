@@ -9,6 +9,7 @@ import {
   FileText,
   Folder,
   FolderOpen,
+  FolderInput,
   FolderPlus,
   Image as ImageIcon,
   Lock,
@@ -17,6 +18,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { DeplacerDocument } from "@/components/documents-deplacer";
 import {
   DepotEmplacement,
   SupprimerDocumentEmplacement,
@@ -141,8 +143,11 @@ export function DocumentsExplorateur({
   const [erreur, setErreur] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
+  const [aDeplacer, setADeplacer] = useState<FichierListe | null>(null);
+
   const choisir = (s: Selection) => {
     setSel(s);
+    setADeplacer(null);
     setEdition(null);
     setErreur(null);
   };
@@ -394,6 +399,20 @@ export function DocumentsExplorateur({
           </p>
         )}
 
+        {aDeplacer && (
+          <DeplacerDocument
+            key={aDeplacer.cle}
+            fichier={aDeplacer}
+            dossierId={dossierId}
+            sousDossiers={sousDossiers}
+            onClose={() => setADeplacer(null)}
+            onDone={() => {
+              setADeplacer(null);
+              router.refresh();
+            }}
+          />
+        )}
+
         <TableauFichiers
           dossiers={dossiersAffiches}
           totalSd={totalSd}
@@ -401,6 +420,10 @@ export function DocumentsExplorateur({
           avecCategorie={sel.cat == null}
           estAdmin={estAdmin}
           onOuvrir={(s) => choisir({ cat: s.categorie, sd: s.id })}
+          onDeplacer={(f) => {
+            setEdition(null);
+            setADeplacer(f);
+          }}
           onRefresh={() => router.refresh()}
         />
       </div>
@@ -415,6 +438,7 @@ function TableauFichiers({
   avecCategorie,
   estAdmin,
   onOuvrir,
+  onDeplacer,
   onRefresh,
 }: {
   dossiers: DocDossier[];
@@ -423,6 +447,7 @@ function TableauFichiers({
   avecCategorie: boolean;
   estAdmin: boolean;
   onOuvrir: (s: DocDossier) => void;
+  onDeplacer: (f: FichierListe) => void;
   onRefresh: () => void;
 }) {
   if (dossiers.length === 0 && fichiers.length === 0) {
@@ -523,6 +548,17 @@ function TableauFichiers({
                     >
                       <Download size={15} aria-hidden />
                     </a>
+                    {!f.lectureSeule && (
+                      <button
+                        type="button"
+                        onClick={() => onDeplacer(f)}
+                        aria-label={`Déplacer ${f.nom}`}
+                        title="Déplacer"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-foreground/[0.07] hover:text-foreground [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
+                      >
+                        <FolderInput size={15} aria-hidden />
+                      </button>
+                    )}
                     {estAdmin && !f.lectureSeule && (
                       <SupprimerDocumentEmplacement id={f.id} nom={f.nom} onDone={onRefresh} />
                     )}
