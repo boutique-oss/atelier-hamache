@@ -1,11 +1,10 @@
 // Photo de profil d'un dossier : types partagés client / serveur.
-export const AFFICHAGES_PHOTO = ["detouree", "photo", "contour"] as const;
+export const AFFICHAGES_PHOTO = ["detouree", "photo"] as const;
 export type AffichagePhoto = (typeof AFFICHAGES_PHOTO)[number];
 
 export type PhotoDossier = {
   version: string;
   detouree: boolean; // une version détourée existe
-  contour: boolean; // un contour SVG existe
   affichage: AffichagePhoto; // version montrée dans le rond
 };
 
@@ -18,6 +17,6 @@ export function urlPhoto(
   affichage: AffichagePhoto,
   vignette = false
 ): string {
-  const variante = vignette && affichage !== "contour" ? `${affichage}-vignette` : affichage;
+  const variante = vignette ? `${affichage}-vignette` : affichage;
   return `/api/dossiers/${dossierId}/photo?variante=${variante}&v=${p.version}`;
 }

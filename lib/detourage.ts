@@ -6,18 +6,15 @@ import path from "node:path";
 import type { InferenceSession } from "onnxruntime-node";
 import sharp from "sharp";
 
-import { contourSvg, type Cadre } from "@/lib/contour-svg";
-
 const TAILLE_MODELE = 1024;
 const COTE_MAX = 1600;
-const COTE_CONTOUR = 800;
 const COTE_VIGNETTE = 256;
 
 export type PhotoTraitee = {
   photo: Buffer; // JPEG redressé, 1600 px max
   photoVignette: Buffer; // carré, plein cadre
   // null quand aucun objet net n'a été trouvé : on garde la photo entière.
-  detouree: { image: Buffer; vignette: Buffer; contour: string | null } | null;
+  detouree: { image: Buffer; vignette: Buffer } | null;
 };
 
 let session: Promise<InferenceSession> | null = null;
@@ -95,7 +92,7 @@ function garderObjets(masque: Uint8Array, l: number): number {
   return gardes / masque.length;
 }
 
-// Carré centré sur l'objet, assez large pour qu'il tienne dans le rond.
+// Rectangle de l'objet, et côté du carré où il tient en entier dans le rond.
 function cadrer(masque: Uint8Array, l: number, h: number) {
   let x0 = l;
   let y0 = h;
@@ -113,8 +110,7 @@ function cadrer(masque: Uint8Array, l: number, h: number) {
   const w = x1 - x0 + 1;
   const g = y1 - y0 + 1;
   const cote = Math.max(Math.hypot(w, g) * 0.95, Math.max(w, g) * 1.12);
-  const cadre: Cadre = { x: x0 + w / 2 - cote / 2, y: y0 + g / 2 - cote / 2, cote };
-  return { boite: { left: x0, top: y0, width: w, height: g }, cadre };
+  return { boite: { left: x0, top: y0, width: w, height: g }, cote };
 }
 
 export async function traiterPhoto(source: Buffer): Promise<PhotoTraitee> {
@@ -134,17 +130,16 @@ export async function traiterPhoto(source: Buffer): Promise<PhotoTraitee> {
     return { photo, photoVignette, detouree: null };
   }
 
-  const redimensionner = (l: number, h: number) =>
-    sharp(masque, { raw: { width: TAILLE_MODELE, height: TAILLE_MODELE, channels: 1 } })
-      .resize(l, h, { fit: "fill" })
-      .extractChannel(0)
-      .raw()
-      .toBuffer();
-
   // Image détourée, rognée au plus près de l'objet.
   const { width: L, height: H } = info;
-  const alpha = await redimensionner(L, H);
-  const { boite } = cadrer(alpha, L, H);
+  const alpha = await sharp(masque, {
+    raw: { width: TAILLE_MODELE, height: TAILLE_MODELE, channels: 1 },
+  })
+    .resize(L, H, { fit: "fill" })
+    .extractChannel(0)
+    .raw()
+    .toBuffer();
+  const { boite, cote } = cadrer(alpha, L, H);
   const complete = await sharp(photo)
     .joinChannel(alpha, { raw: { width: L, height: H, channels: 1 } })
     .png({ compressionLevel: 1 })
@@ -152,8 +147,7 @@ export async function traiterPhoto(source: Buffer): Promise<PhotoTraitee> {
   const image = await sharp(complete).extract(boite).webp({ quality: 88 }).toBuffer();
 
   // Vignette carrée transparente : l'objet entier tient dans le rond.
-  const { cadre: c } = cadrer(alpha, L, H);
-  const dedans = Math.max(1, Math.round((Math.max(boite.width, boite.height) / c.cote) * COTE_VIGNETTE));
+  const dedans = Math.max(1, Math.round((Math.max(boite.width, boite.height) / cote) * COTE_VIGNETTE));
   const petit = await sharp(image)
     .resize(dedans, dedans, { fit: "inside" })
     .png()
@@ -165,12 +159,5 @@ export async function traiterPhoto(source: Buffer): Promise<PhotoTraitee> {
     .webp({ quality: 84 })
     .toBuffer();
 
-  // Contour vectoriel, calculé sur un masque réduit.
-  const k = Math.min(1, COTE_CONTOUR / Math.max(L, H));
-  const lc = Math.round(L * k);
-  const hc = Math.round(H * k);
-  const reduit = await redimensionner(lc, hc);
-  const contour = contourSvg(reduit, lc, hc, cadrer(reduit, lc, hc).cadre);
-
-  return { photo, photoVignette, detouree: { image, vignette, contour } };
+  return { photo, photoVignette, detouree: { image, vignette } };
 }

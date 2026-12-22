@@ -28,7 +28,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   const id = lireId(params.id);
   if (!id) return erreur("Dossier invalide.", 400);
   await ensurePhotosDossier();
-  const [row] = await sql`SELECT prefixe, contour_svg FROM dossier_photos WHERE dossier_id = ${id}`;
+  const [row] = await sql`SELECT prefixe FROM dossier_photos WHERE dossier_id = ${id}`;
   if (!row) return erreur("Photo introuvable.", 404);
 
   const variante = req.nextUrl.searchParams.get("variante") ?? "photo";
@@ -40,10 +40,6 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     "Content-Disposition": `${telecharger ? "attachment" : "inline"}; filename="dossier-${id}-${variante}.${ext}"`,
   });
 
-  if (variante === "contour") {
-    if (!row.contour_svg) return erreur("Contour introuvable.", 404);
-    return new NextResponse(String(row.contour_svg), { headers: enTetes("image/svg+xml", "svg") });
-  }
   if (!Object.hasOwn(FICHIERS_PHOTO, variante)) return erreur("Version inconnue.", 400);
   const token = blobToken();
   if (!token) return erreur("Stockage des fichiers non configuré.", 500);
@@ -98,12 +94,11 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     ]);
     const [avant] = await sql`SELECT prefixe FROM dossier_photos WHERE dossier_id = ${id}`;
     await sql`INSERT INTO dossier_photos
-        (dossier_id, prefixe, detouree, contour_svg, affichage, cree_par)
-      VALUES (${id}, ${prefixe}, ${t.detouree != null}, ${t.detouree?.contour ?? null},
+        (dossier_id, prefixe, detouree, affichage, cree_par)
+      VALUES (${id}, ${prefixe}, ${t.detouree != null},
         ${t.detouree ? "detouree" : "photo"}, ${utilisateur.nom ?? null})
       ON CONFLICT (dossier_id) DO UPDATE SET prefixe = excluded.prefixe,
-        detouree = excluded.detouree, contour_svg = excluded.contour_svg,
-        affichage = excluded.affichage, cree_par = excluded.cree_par, updated_at = now()`;
+        detouree = excluded.detouree, affichage = excluded.affichage, cree_par = excluded.cree_par, updated_at = now()`;
     if (avant) await del(cheminsPhoto(String(avant.prefixe)), { token }).catch(() => {});
   } catch (e) {
     console.error("[photo dossier] enregistrement", e);

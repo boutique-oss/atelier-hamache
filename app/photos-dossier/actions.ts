@@ -24,8 +24,7 @@ export async function choisirAffichagePhoto(
   const [r] = await sql`UPDATE dossier_photos SET affichage = ${affichage}
     WHERE dossier_id = ${dossierId}
       AND (${affichage} = 'photo'
-        OR (${affichage} = 'detouree' AND detouree)
-        OR (${affichage} = 'contour' AND contour_svg IS NOT NULL))
+        OR (${affichage} = 'detouree' AND detouree))
     RETURNING dossier_id`;
   if (!r) return { ok: false, erreur: "Version indisponible pour cette photo." };
   revalidateDossierViews(dossierId);

@@ -12,7 +12,6 @@ import { urlPhoto, type AffichagePhoto, type PhotoDossier } from "@/lib/photo-do
 const LIBELLES: Record<AffichagePhoto, string> = {
   detouree: "Détourée",
   photo: "Photo entière",
-  contour: "Contour",
 };
 
 // Réduit la photo sur le téléphone avant l'envoi (4 à 12 Mo → moins de 1 Mo).
@@ -53,7 +52,6 @@ export function PhotoDossierRond({
   taille?: number;
 }) {
   const [ouvert, setOuvert] = useState(false);
-  const contour = photo?.affichage === "contour";
   return (
     <>
       <button
@@ -73,7 +71,7 @@ export function PhotoDossierRond({
             src={urlPhoto(dossierId, photo, photo.affichage, true)}
             alt=""
             loading="lazy"
-            className={`h-full w-full ${contour ? "object-contain" : "object-cover"}`}
+            className="h-full w-full object-cover"
           />
         ) : (
           <Camera size={Math.round(taille * 0.42)} aria-hidden />
@@ -156,10 +154,10 @@ function FenetrePhoto({
     });
   }
 
-  const vues = photo
-    ? ([photo.detouree && "detouree", "photo", photo.contour && "contour"].filter(
-        Boolean
-      ) as AffichagePhoto[])
+  const vues: AffichagePhoto[] = photo
+    ? photo.detouree
+      ? ["detouree", "photo"]
+      : ["photo"]
     : [];
   const vueActive = vues.includes(vue) ? vue : "photo";
   const bouton =
@@ -252,7 +250,7 @@ function FenetrePhoto({
               href={`${urlPhoto(dossierId, photo, vueActive)}&download=1`}
               className="inline-flex min-h-11 items-center gap-1.5 text-muted-foreground hover:text-foreground"
             >
-              <Download size={15} /> Télécharger{vueActive === "contour" ? " le SVG" : ""}
+              <Download size={15} /> Télécharger
             </a>
           </div>
         )}
