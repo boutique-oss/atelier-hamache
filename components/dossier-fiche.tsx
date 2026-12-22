@@ -32,6 +32,8 @@ import { listerSousTypes, lireSousType } from "@/lib/sous-types-db";
 import { lirePriseCotes } from "@/lib/prise-cotes-db";
 import { FicheRecoupeeBouton } from "@/components/fiche-recoupee";
 import { DocumentsDossier } from "@/components/documents-dossier";
+import { PhotoDossierRond } from "@/components/photo-dossier";
+import { lirePhotosDossiers } from "@/lib/photo-dossier-db";
 
 // Contenu complet d'une fiche dossier (récap, blocs, travaux, devis,
 // commandes, fiches, heures). Composant serveur partagé entre la page
@@ -84,6 +86,7 @@ export async function DossierFiche({ id }: { id: number }) {
   ]);
   // Prise de cotes rideaux saisie sur tablette (compteur de pièces).
   const priseCotes = await lirePriseCotes(id).catch(() => ({ pieces: [] as unknown[] }));
+  const photo = (await lirePhotosDossiers(id)).get(id) ?? null;
   const dossiersOptions = dossiersRows.map((r) => ({
     id: r.id,
     nom: r.nom.trim(),
@@ -124,7 +127,8 @@ export async function DossierFiche({ id }: { id: number }) {
     <>
 
       {/* Récap modifiable au clic (nom, client, tél., type) + statut / flags */}
-      <div className="mt-3 flex justify-end">
+      <div className="mt-3 flex items-end justify-between gap-3">
+        <PhotoDossierRond dossierId={d.id} nom={d.nomDossier} photo={photo} taille={88} />
         <Link
           href={`/dossiers/${d.id}/modifier`}
           className="inline-flex items-center rounded-md border px-3 py-1.5 text-xs font-medium hover:bg-accent"

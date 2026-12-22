@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 
 import { db } from "@/db";
 import { dossiers } from "@/db/schema";
+import { supprimerPhotoDossier } from "@/app/photos-dossier/actions";
 import { ajouterFlag, normaliserFlags, type FlagGroupe } from "@/lib/dossiers";
 import { listerGroupesEtiquettes } from "@/lib/etiquettes-db";
 import { withPieceFlag } from "@/lib/piece-classifier";
@@ -404,6 +405,8 @@ export async function deleteDossier(id: number) {
       console.error("Nettoyage agenda (suppression) échoué:", (e as Error).message);
     }
   }
+  // Photo de profil : fichiers effacés avec le dossier.
+  await supprimerPhotoDossier(id).catch(() => {});
   await db.delete(dossiers).where(eq(dossiers.id, id));
   revalidateDossierViews(id);
 }
