@@ -15,6 +15,7 @@ import {
   STATUTS_DOSSIER as STATUT_OPTIONS,
 } from "@/lib/dossiers";
 import { listerSousTypes } from "@/lib/sous-types-db";
+import { lirePhotosDossiers } from "@/lib/photo-dossier-db";
 import { dossierCompletion } from "@/lib/dossier-completion";
 
 // Sur cet onglet, « Devis signé », « Validé » et « Devis signé / Validé » sont
@@ -54,7 +55,7 @@ export default async function DossiersPage({
   const rows = await query.orderBy(desc(dossiers.id));
 
   // Options de filtres (valeurs distinctes en base).
-  const [statutsRows, typesRows, cmdCounts, devisRows] = await Promise.all([
+  const [statutsRows, typesRows, cmdCounts, devisRows, photos] = await Promise.all([
     db.selectDistinct({ v: dossiers.statut }).from(dossiers),
     db.selectDistinct({ v: dossiers.typeIntervention }).from(dossiers),
     db
@@ -73,6 +74,7 @@ export default async function DossiersPage({
       .from(devisSignes)
       .where(isNotNull(devisSignes.dossierId))
       .orderBy(desc(devisSignes.id)),
+    lirePhotosDossiers(),
   ]);
   const statuts = [
     ...new Set(
@@ -115,6 +117,7 @@ export default async function DossiersPage({
     completion: dossierCompletion(d),
     devisCount: devisMap.get(d.id)?.count ?? 0,
     devisFirstId: devisMap.get(d.id)?.firstId ?? null,
+    photo: photos.get(d.id) ?? null,
   }));
 
   return (

@@ -12,7 +12,9 @@ import {
 } from "@/components/dossier-inline-edit";
 import { DeleteDossierButton } from "@/components/delete-dossier-button";
 import { CompletionCell } from "@/components/completion-cell";
+import { PhotoDossierRond } from "@/components/photo-dossier";
 import type { DossierCompletion } from "@/lib/dossier-completion";
+import type { PhotoDossier } from "@/lib/photo-dossier";
 import {
   FLAG_A_LANCER_ATELIER,
   FLAG_ATELIER,
@@ -34,6 +36,7 @@ export type DossierRow = {
   // la route protégée /api/devis/[id]).
   devisCount: number;
   devisFirstId: number | null;
+  photo: PhotoDossier | null;
 };
 
 // Colonnes triables : clé → accès à la valeur + type de tri.
@@ -195,14 +198,17 @@ export function DossiersTable({
           <input type="checkbox" checked={isSel} onChange={() => toggle(d.id)} className="h-4 w-4" />
         </td>
         <td className="px-3 py-3 text-muted-foreground">{d.id}</td>
-        <td className="px-3 py-3 font-medium">
-          <Link
-            href={ficheHref(d.id)}
-            scroll={false}
-            className="text-[15px] hover:text-primary hover:underline"
-          >
-            {d.nomDossier}
-          </Link>
+        <td className="px-3 py-2 font-medium">
+          <div className="flex items-center gap-2.5">
+            <PhotoDossierRond dossierId={d.id} nom={d.nomDossier} photo={d.photo} taille={38} />
+            <Link
+              href={ficheHref(d.id)}
+              scroll={false}
+              className="text-[15px] hover:text-primary hover:underline"
+            >
+              {d.nomDossier}
+            </Link>
+          </div>
         </td>
         <td className="px-3 py-3">{d.clientNom || "—"}</td>
         <td className="px-3 py-3 text-muted-foreground">{d.typeIntervention || "—"}</td>
@@ -272,6 +278,7 @@ export function DossiersTable({
             onChange={() => toggle(d.id)}
             className="mt-1 h-4 w-4 shrink-0"
           />
+          <PhotoDossierRond dossierId={d.id} nom={d.nomDossier} photo={d.photo} taille={48} />
           <div className="min-w-0 flex-1">
             <Link
               href={ficheHref(d.id)}
